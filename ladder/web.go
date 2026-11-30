@@ -263,11 +263,28 @@ func (web *Web) handleLeaderboard(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
+	states, err := web.Store.TeamStates()
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	// Registered teams with no bot playing, so that they can find their page
+	// (and the list of their builds)
+	var notPlaying []TeamState
+	for _, state := range states {
+		if state.Bot == nil || state.LeftOut != "" {
+			notPlaying = append(notPlaying, state)
+		}
+	}
+	slices.SortFunc(notPlaying, func(a, b TeamState) int {
+		return cmp.Or(strings.Compare(strings.ToLower(a.Team.Name), strings.ToLower(b.Team.Name)), strings.Compare(a.Team.ID, b.Team.ID))
+	})
 	web.render(w, r, "leaderboard", map[string]any{
 		"Ladder":     view,
 		"HeadToHead": view.HeadToHead,
 		"Teams":      view.Teams,
 		"Activity":   Activity(),
+		"NotPlaying": notPlaying,
 	})
 }
 

@@ -80,5 +80,6 @@ func TestWebPages(t *testing.T) {
 	get("/matches/"+id(newer), 200, "Watch the replay")
 	// A registered team that has not played yet
 	store.SavePoolState(&PoolState{Teams: []TeamState{{Team: Team{Name: "Newcomer 🐝", ID: "newcomer"}}}})
+	get("/", 200, "Registered teams not playing", `href="/teams/newcomer"`, "no version built yet")
 	get("/teams/newcomer", 200, "<h1>Newcomer 🐝</h1>", "3 players", "Recent matches")
 }

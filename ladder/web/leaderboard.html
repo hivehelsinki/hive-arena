@@ -3,6 +3,18 @@
 <p>Status: {{or .Activity "not playing"}}.</p>
 {{template "ladder" .}}
 
+{{with .NotPlaying}}
+<h2>Registered teams not playing</h2>
+<table>
+<thead><tr><th>Team</th><th>Why</th></tr></thead>
+<tbody>
+{{range .}}
+<tr><td><a href="/teams/{{.Team.ID}}">{{.Team.Name}}</a></td><td class="dim">{{or .LeftOut .Error "no version built yet"}}</td></tr>
+{{end}}
+</tbody>
+</table>
+{{end}}
+
 {{with .Ladder.History}}
 <h2>Ratings over time</h2>
 <div id="ratings" data-chart="ratings-data" data-highlight="3" data-label="Global ratings of the teams over time"></div>
