@@ -17,7 +17,7 @@
 
 {{with .Ladder.History}}
 <h2>Ratings over time</h2>
-<div id="ratings" data-chart="ratings-data" data-highlight="3" data-label="Global ratings of the teams over time"></div>
+<div id="ratings" data-chart="ratings-data" data-highlight="3" data-versions="true" data-label="Global ratings of the teams over time, with a dot where each version starts"></div>
 <script type="application/json" id="ratings-data">{{.}}</script>
 {{end}}
 
