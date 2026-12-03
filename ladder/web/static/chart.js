@@ -5,7 +5,8 @@
 //   series: [{team (identifier), name, points: [{t: unix seconds, r: rating, v: version}]}], best first
 //   options.highlight: how many series (the first ones) get their own color;
 //     the others are drawn in gray, as context
-//   options.versions: mark the start of each version
+//   options.versions: a dot where each version starts (its first rated match),
+//     with the tag and the date on hover
 //   options.height: in pixels
 // Elements of the page with a data-team attribute highlight their team's
 // line when hovered.
@@ -137,8 +138,11 @@
 				el("path", { d, class: "line" }, g);
 				if (options.versions) {
 					for (const p of s.points.filter(p => p.v)) {
-						const c = el("circle", { cx: x(p.t), cy: y(p.r), r: 4, class: "dot" }, g);
-						el("title", {}, c).textContent = "Version " + p.v;
+						const c = el("circle", { cx: x(p.t), cy: y(p.r), r: s.slot ? 4 : 3, class: "dot version" }, g);
+						// A larger invisible target, so that the dot is easy to hit
+						const hit = el("circle", { cx: x(p.t), cy: y(p.r), r: 8, class: "hit" }, g);
+						hit.addEventListener("pointerenter", () => showVersion(s, p));
+						hit.addEventListener("pointerleave", hide);
 					}
 				}
 				if (s.slot) {
@@ -188,6 +192,30 @@
 			tooltip.style.top = margin.top + "px";
 		}
 
+		// The tooltip of a version dot: the team, the version, and when it started
+		function showVersion(s, p) {
+			cross.setAttribute("x1", x(p.t));
+			cross.setAttribute("x2", x(p.t));
+			cross.setAttribute("visibility", "visible");
+			tooltip.textContent = "";
+			const head = document.createElement("div");
+			head.className = "when";
+			head.textContent = (series.length > 1 ? (s.name || s.team) + ": " : "") + "version " + p.v;
+			const row = document.createElement("div");
+			const key = document.createElement("i");
+			key.className = "key " + (s.slot ? "series-" + s.slot : "context");
+			const value = document.createElement("b");
+			value.textContent = p.r.toFixed(1);
+			const note = document.createElement("span");
+			note.textContent = "after its first match, " + fullFormat.format(new Date(p.t * 1000));
+			row.append(key, value, note);
+			tooltip.append(head, row);
+			tooltip.hidden = false;
+			const left = x(p.t) + 12;
+			tooltip.style.left = (left + tooltip.offsetWidth > frame.clientWidth ? x(p.t) - 12 - tooltip.offsetWidth : left) + "px";
+			tooltip.style.top = margin.top + "px";
+		}
+
 		function hide() {
 			cross.setAttribute("visibility", "hidden");
 			tooltip.hidden = true;
@@ -202,6 +230,7 @@
 
 		let current = null;
 		frame.addEventListener("pointermove", e => {
+			if (e.target.classList && e.target.classList.contains("hit")) return; // a version dot has its own tooltip
 			const rect = frame.getBoundingClientRect();
 			current = nearest(e.clientX - rect.left);
 			show(current);

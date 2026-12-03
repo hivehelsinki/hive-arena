@@ -110,6 +110,7 @@ footer { max-width: 1080px; margin: 0 auto; padding: 1em 1.5em 2em; color: var(-
 .chart .grid line { stroke: var(--grid); stroke-width: 1; }
 .chart .grid text { fill: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
 .chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .hit { fill: transparent; }
 .chart .dot { stroke: var(--card); stroke-width: 2; }
 .chart .series-1 .line { stroke: var(--series-1); } .chart .series-1 .dot { fill: var(--series-1); }
 .chart .series-2 .line { stroke: var(--series-2); } .chart .series-2 .dot { fill: var(--series-2); }
