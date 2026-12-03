@@ -556,3 +556,15 @@ func BenchmarkPlayerView(b *testing.B) {
 		gs.PlayerView(0)
 	}
 }
+
+func TestFlowersUnderAHiveDoNotKeepTheGameGoing(t *testing.T) {
+	gs := newState(t, 1, smallMap...)
+
+	// A hive built on a field buries its flowers
+	gs.Hexes[Coords{0, 4}].Entity = &Entity{Type: HIVE, Player: 0}
+	gs.Hexes[Coords{0, 4}].Resources = 3
+	play(t, gs)
+	if !gs.GameOver {
+		t.Fatal("game should be over: the only flowers left are under a hive")
+	}
+}

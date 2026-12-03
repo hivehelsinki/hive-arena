@@ -457,7 +457,10 @@ func (gs *GameState) checkEndGame() {
 
 	var resourcesLeft uint
 	for _, hex := range gs.Hexes {
-		resourcesLeft += hex.Resources
+		// Flowers under a hive can no longer be harvested
+		if hex.Entity == nil || hex.Entity.Type != HIVE {
+			resourcesLeft += hex.Resources
+		}
 		if hex.Entity != nil && hex.Entity.HasFlower {
 			resourcesLeft++
 		}
