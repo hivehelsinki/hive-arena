@@ -17,7 +17,7 @@ import (
 	"github.com/hivehelsinki/hive-arena/arena"
 )
 
-const MinTurnDuration = 500 * time.Millisecond
+const MinTurnDuration = 250 * time.Millisecond
 const TurnTimeout = 2 * time.Second
 
 type Player struct {

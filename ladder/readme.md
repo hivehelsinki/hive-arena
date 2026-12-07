@@ -105,7 +105,7 @@ For the finals, or any match the organizers choose, the operator's page `/live`:
 2. **Play**, with 2, 3, 4 or 6 teams chosen, starts the match, with random seats, and the page becomes the live view: the viewer, and a side bar with the teams, their rank and rating on the ladder, **Abort match** (not recorded) and **Full screen** (the viewer alone);
 3. once the match is over, **Close** goes back to choosing the teams.
 
-There is one manual match at a time. It is played in real time: the server runs without `--dev`, so turns last at least half a second (a 1000-turn game takes over 8 minutes). The ladder follows the game on the server's websocket, keeps every turn in memory, and serves them (`/live/states?game=<id>&from=<n>`) to the browser viewer (`/viewer/?live=<game id>`).
+There is one manual match at a time. It is played in real time: the server runs without `--dev`, so turns last at least a quarter of a second (a 1000-turn game takes over 4 minutes). The ladder follows the game on the server's websocket, keeps every turn in memory, and serves them (`/live/states?game=<id>&from=<n>`) to the browser viewer (`/viewer/?live=<game id>`).
 
 Pause the ladder first (`"paused": true`): a manual match is played even when it is paused. Otherwise, the ladder match being played is interrupted (and not recorded, as on a restart), and ladder matches go on after the manual match. A version whose image was pruned is built again first, and a match waits for a build of new versions in progress to end.
 

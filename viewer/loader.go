@@ -249,7 +249,7 @@ func StartLadderLive(url string) (*arena.PersistedGame, <-chan LiveUpdate) {
 			if live.Over && len(live.States) == 0 {
 				return
 			}
-			// Turns last at least half a second
+			// Turns last at least a quarter of a second
 			time.Sleep(250 * time.Millisecond)
 		}
 	}()
