@@ -23,7 +23,7 @@ The server hosts any number of games at the same time. Besides the API routes, `
 
 ## Development mode
 
-By default, a turn lasts at least 0.5 seconds, so that games can be followed live. With `-dev`, a turn ends as soon as every player has sent its orders, for fast local tests. In both modes, a player has 2 seconds to send its orders.
+By default, a turn lasts at least 0.25 seconds, so that games can be followed live. With `-dev`, a turn ends as soon as every player has sent its orders, for fast local tests. In both modes, a player has 2 seconds to send its orders.
 
 ## Maps
 
