@@ -12,6 +12,7 @@
 	{{else}}<p>Playing: <span class="mono">{{version $.Versions $.ID .Bot.Commit}}</span>.</p>{{end}}
 {{else}}<p class="error">No working version yet: this team does not play.</p>{{end}}
 {{with .Error}}<p class="error">The latest version is not playing: {{.}}</p>{{end}}
+{{else}}<p class="error">This team is no longer registered: it does not play.</p>
 {{end}}
 
 {{with .Row}}

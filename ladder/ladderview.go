@@ -35,6 +35,10 @@ type LadderView struct {
 	History []TeamHistory `json:"history"`
 	// The name of each team, by identifier (the "team" of the other fields)
 	Names map[string]string `json:"names"`
+	// Teams that left the registry: they are not in the ladder, the tables
+	// and the charts above, but their history is kept, for their page
+	Unregistered        []LadderRow   `json:"unregistered"`
+	UnregisteredHistory []TeamHistory `json:"unregisteredHistory"`
 }
 
 // A team's global rating over time, reduced to a chart's resolution
@@ -128,23 +132,36 @@ func (s *Store) Ladder(settings LadderSettings, now time.Time) (*LadderView, err
 	if len(matches) > 0 {
 		from, to = matches[0].Time, matches[len(matches)-1].Time
 	}
+	// Before the first resolution of the pool, nothing is known of the registry
+	unregistered := make(map[string]bool)
 	for _, t := range ratings.Global.Standings() {
 		team := t.Team
 		view.Names[team] = teamName(names, team)
-		view.History = append(view.History, TeamHistory{team, view.Names[team], chartHistory(ratings.Global.History(team), from, to, chartPoints, func(commit string) string { return versions.Label(team, commit) })})
+		history := TeamHistory{team, view.Names[team], chartHistory(ratings.Global.History(team), from, to, chartPoints, func(commit string) string { return versions.Label(team, commit) })}
 		row := LadderRow{Team: t.Team, Global: t, PerFormat: make(map[string]TeamRating), Playing: playing[t.Team]}
 		for key, table := range ratings.PerFormat {
 			if r := table.Rating(t.Team); r.Games > 0 {
 				row.PerFormat[key] = r
 			}
 		}
+		if _, registered := playing[team]; !registered && !pool.UpdatedAt.IsZero() {
+			unregistered[team] = true
+			view.Unregistered = append(view.Unregistered, row)
+			view.UnregisteredHistory = append(view.UnregisteredHistory, history)
+			continue
+		}
+		view.History = append(view.History, history)
 		view.Rows = append(view.Rows, row)
 		view.Teams = append(view.Teams, t.Team)
 	}
 	for _, f := range view.Formats {
 		table := FormatTable{Format: f}
 		if ratings, ok := ratings.PerFormat[f.Key()]; ok {
-			table.Teams = ratings.Standings()
+			for _, t := range ratings.Standings() {
+				if !unregistered[t.Team] {
+					table.Teams = append(table.Teams, t)
+				}
+			}
 		}
 		view.Tables = append(view.Tables, table)
 	}
@@ -158,12 +175,17 @@ func (v *LadderView) Row(team string) *LadderRow {
 			return &v.Rows[i]
 		}
 	}
+	for i := range v.Unregistered {
+		if v.Unregistered[i].Team == team {
+			return &v.Unregistered[i]
+		}
+	}
 	return nil
 }
 
 // TeamHistory returns a team's history alone, for its page (nil if it has not played)
 func (v *LadderView) TeamHistory(team string) []TeamHistory {
-	for _, h := range v.History {
+	for _, h := range slices.Concat(v.History, v.UnregisteredHistory) {
 		if h.Team == team {
 			return []TeamHistory{h}
 		}
