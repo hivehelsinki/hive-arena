@@ -268,13 +268,20 @@ func (web *Web) handleLeaderboard(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
-	// Registered teams with no bot playing, so that they can find their page
-	// (and the list of their builds)
+	// Teams with no bot playing, so that they can find their page (and the
+	// list of their builds): the registered ones that cannot play, and the
+	// ones that left the registry
 	var notPlaying []TeamState
 	for _, state := range states {
 		if state.Bot == nil || state.LeftOut != "" {
 			notPlaying = append(notPlaying, state)
 		}
+	}
+	for _, row := range view.Unregistered {
+		notPlaying = append(notPlaying, TeamState{
+			Team:    Team{ID: row.Team, Name: teamName(view.Names, row.Team)},
+			LeftOut: "no longer registered",
+		})
 	}
 	slices.SortFunc(notPlaying, func(a, b TeamState) int {
 		return cmp.Or(strings.Compare(strings.ToLower(a.Team.Name), strings.ToLower(b.Team.Name)), strings.Compare(a.Team.ID, b.Team.ID))

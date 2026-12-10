@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestWebPages(t *testing.T) {
@@ -80,6 +81,81 @@ func TestWebPages(t *testing.T) {
 	get("/matches/"+id(newer), 200, "Watch the replay")
 	// A registered team that has not played yet
 	store.SavePoolState(&PoolState{Teams: []TeamState{{Team: Team{Name: "Newcomer 🐝", ID: "newcomer"}}}})
-	get("/", 200, "Registered teams not playing", `href="/teams/newcomer"`, "no version built yet")
+	get("/", 200, "Teams not playing", `href="/teams/newcomer"`, "no version built yet")
 	get("/teams/newcomer", 200, "<h1>Newcomer 🐝</h1>", "3 players", "Recent matches")
+}
+
+func TestUnregisteredTeamsAreNotInTheLadder(t *testing.T) {
+	store := newTestStore(t)
+	settings := testSettings(Format{"m", 3})
+
+	a := Bot{Name: "alpha", Image: "img", Commit: "a"}
+	b := Bot{Name: "beta", Image: "img", Commit: "b"}
+	c := Bot{Name: "gamma", Image: "img", Commit: "c"}
+	store.RecordMatch(MatchInfo{}, fakeResult("m", []Bot{a, b, c}, []uint{5, 3, 1}, []BotStatus{Finished, Finished, Finished}))
+
+	// Gamma is not in the registry any more
+	store.SavePoolState(&PoolState{UpdatedAt: time.Now(), Teams: []TeamState{
+		{Team: Team{Name: "alpha", ID: "alpha"}, Bot: &a},
+		{Team: Team{Name: "beta", ID: "beta"}, Bot: &b},
+	}})
+
+	view, err := store.Ladder(settings, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(view.Rows) != 2 || len(view.History) != 2 || len(view.Teams) != 2 {
+		t.Errorf("expected 2 registered teams in the ladder, got %d rows, %d histories, %d teams", len(view.Rows), len(view.History), len(view.Teams))
+	}
+	for _, table := range view.Tables {
+		if len(table.Teams) != 2 {
+			t.Errorf("expected 2 teams in the %s table, got %d", table.Format.Key(), len(table.Teams))
+		}
+	}
+	if len(view.Unregistered) != 1 || view.Unregistered[0].Team != "gamma" || len(view.UnregisteredHistory) != 1 {
+		t.Errorf("expected gamma alone as unregistered, got %+v", view.Unregistered)
+	}
+	// Its history is still there
+	if view.Row("gamma") == nil || view.TeamHistory("gamma") == nil {
+		t.Error("the row and history of an unregistered team should still be available")
+	}
+
+	web, err := NewWeb(&Config{Timezone: "Europe/Helsinki", Ladder: settings}, store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(web.Handler())
+	defer server.Close()
+	get := func(path string) string {
+		t.Helper()
+		res, err := http.Get(server.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		body, _ := io.ReadAll(res.Body)
+		if res.StatusCode != 200 {
+			t.Fatalf("%s: status %d", path, res.StatusCode)
+		}
+		return string(body)
+	}
+
+	home := get("/")
+	if strings.Contains(home, `data-team="gamma"`) {
+		t.Error("an unregistered team should not be a row of the ladder")
+	}
+	if strings.Contains(home, `"team":"gamma"`) {
+		t.Error("an unregistered team should not be in the chart")
+	}
+	for _, s := range []string{`data-team="alpha"`, "Teams not playing", `href="/teams/gamma"`, "no longer registered"} {
+		if !strings.Contains(home, s) {
+			t.Errorf("expected %q on the front page", s)
+		}
+	}
+	page := get("/teams/gamma")
+	for _, s := range []string{"<h1>gamma</h1>", "no longer registered", "Rating", `id="rating-data"`} {
+		if !strings.Contains(page, s) {
+			t.Errorf("expected %q on the page of an unregistered team", s)
+		}
+	}
 }

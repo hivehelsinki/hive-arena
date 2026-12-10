@@ -57,6 +57,8 @@ Every `build.interval`, between matches, for each team, the ladder updates a mir
 
 In a registry fetched from git, teams must use `https://` repositories, and invalid entries are left out without affecting the others (see `registryProblems` in `/api/status`). When the registry cannot be fetched or is invalid, its last valid version is used. A local registry file (`registry.path`) accepts any repository.
 
+A team that is removed from the registry stops playing and leaves the ladder, the per-format tables and the charts: it is listed with the teams not playing ("no longer registered"). Its matches, rating history and page are kept (its rating is still computed from them, so it does not change anyone else's), and it comes back to the ladder if it is registered again.
+
 A team whose bot failed (crashed, did not join or used up its time budget) its last `maxFailures` matches with the same commit is left out of the ladder until it pushes a new tag; its page says so.
 
 ## Matchmaking and ratings
